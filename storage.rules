@@ -1,0 +1,89 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default-deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() &&
+        request.auth.uid == userId &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'vybeconnect01@gmail.com';
+    }
+
+    function isAllowedFolder(folder) {
+      return folder in ['videos', 'images', 'audio', 'artwork', 'models3d', 'documents'];
+    }
+
+    function isSafeContentType(folder) {
+      return request.resource != null &&
+        request.resource.contentType is string &&
+        !request.resource.contentType.matches('^(image/svg\\+xml|text/html|application/javascript|text/javascript|application/x-sh|application/x-msdownload).*') &&
+        (
+          (folder == 'videos' && request.resource.contentType.matches('^video/.*')) ||
+          ((folder == 'images' || folder == 'artwork') && request.resource.contentType.matches('^image/(jpeg|jpg|png|webp|gif|heic|heif)$')) ||
+          (folder == 'audio' && request.resource.contentType.matches('^audio/.*')) ||
+          (folder == 'models3d' && (
+            request.resource.contentType.matches('^model/gltf.*') ||
+            request.resource.contentType == 'application/octet-stream'
+          )) ||
+          (folder == 'documents' && (
+            request.resource.contentType in [
+              'application/pdf',
+              'text/plain',
+              'text/csv',
+              'application/zip',
+              'application/x-zip-compressed',
+              'application/msword'
+            ] ||
+            request.resource.contentType.matches('^application/vnd\\.openxmlformats-officedocument\\..*') ||
+            request.resource.contentType.matches('^application/vnd\\.ms-.*')
+          ))
+        );
+    }
+
+    function isWithinSizeLimit(folder) {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= (folder == 'videos' ? 100 * 1024 * 1024 : 25 * 1024 * 1024);
+    }
+
+    // Standard creator uploads (matches src/lib/mediaUpload.ts: vybe-uploads/{folder}/{uid}/{fileName})
+    match /vybe-uploads/{folder}/{userId}/{fileName} {
+      allow read: if isAllowedFolder(folder) && (
+        folder != 'documents' || isVerifiedOwner(userId) || isAdmin()
+      );
+      allow create, update: if isAllowedFolder(folder) &&
+        fileName.size() >= 1 &&
+        fileName.size() <= 180 &&
+        isVerifiedOwner(userId) &&
+        isWithinSizeLimit(folder) &&
+        isSafeContentType(folder);
+      allow delete: if isVerifiedOwner(userId) || isAdmin();
+    }
+
+    // Strict owner-only private media bucket namespace
+    match /vybe-private/{userId}/{allPaths=**} {
+      allow read: if isVerifiedOwner(userId);
+      allow create, update: if isVerifiedOwner(userId) &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 100 * 1024 * 1024 &&
+        request.resource.contentType is string &&
+        !request.resource.contentType.matches('^(image/svg\\+xml|text/html|application/javascript|text/javascript).*');
+      allow delete: if isVerifiedOwner(userId) || isAdmin();
+    }
+  }
+}

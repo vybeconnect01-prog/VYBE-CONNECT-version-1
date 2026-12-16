@@ -1,0 +1,7 @@
+name = "vybe-connect"
+compatibility_date = "2025-12-01"
+pages_build_output_dir = "dist"
+
+[vars]
+NODE_VERSION = "22"
+BUN_VERSION = "1.4.4"

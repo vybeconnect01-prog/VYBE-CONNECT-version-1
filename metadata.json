@@ -1,0 +1,6 @@
+{
+  "name": "VYBE CONNECT",
+  "description": "Create, Stream & Earn — Short-form vertical video feed, live creator streams, and virtual gifting economy.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

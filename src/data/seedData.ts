@@ -1,0 +1,728 @@
+import {
+  CoinPackage,
+  CommunityItem,
+  CreatorSummary,
+  DirectMessageThread,
+  GiftTier,
+  InboxNotification,
+  LiveChatMessage,
+  MatchCandidate,
+  SubscriptionPlan,
+  TrendingHashtag,
+  UserProfile,
+  VibeTheme,
+  VybePost,
+} from '../types/vybe';
+import { CREATOR_MEDIA } from '../assets/creatorMedia';
+import {
+  OFFICIAL_VYBE_HANDLE,
+  OFFICIAL_VYBE_NAME,
+  OFFICIAL_VYBE_UID,
+} from '../utils/verification';
+export { TRENDING_HASHTAGS } from './trendingHashtags';
+
+export const COMMUNITY_CATEGORIES: string[] = [
+  'Music',
+  'Technology',
+  'Education',
+  'Business',
+  'Entertainment',
+  'Gaming',
+  'Art',
+  'Creativity',
+  'Sports',
+  'Lifestyle',
+];
+
+export const INITIAL_USER: UserProfile = {
+  uid: 'guest-preview',
+  name: 'Brian Gathura',
+  handle: '@briangathura',
+  bio: 'Building next-gen creator experiences in Nairobi | Tech, Afrobeats & Digital Economy',
+  interests: ['Music', 'Technology', 'Creativity', 'Business'],
+  language: 'English / Swahili',
+  country: 'Kenya',
+  followingCount: 142,
+  followersCount: '18.4K',
+  likesCount: '294.2K',
+  verified: false,
+  ageVerified: true,
+  subscriptionTier: 'free',
+  allowMessagesFrom: 'everyone',
+  profileVisibility: 'public',
+};
+
+export const VIBE_THEMES: VibeTheme[] = [
+  {
+    name: 'Vybeverse Neon',
+    gradient: 'linear-gradient(155deg, #2A0845 0%, #10101B 52%, #A020F0 100%)',
+    accent: '#A020F0',
+    secondary: '#FF2A85',
+  },
+  {
+    name: 'Cyber Midnight',
+    gradient: 'linear-gradient(155deg, #1C1C2B 0%, #10101B 55%, #00F0FF 100%)',
+    accent: '#00F0FF',
+    secondary: '#A020F0',
+  },
+  {
+    name: 'Electric Orchid',
+    gradient: 'linear-gradient(155deg, #10101B 0%, #310A3F 50%, #FF2A85 100%)',
+    accent: '#FF2A85',
+    secondary: '#A020F0',
+  },
+  {
+    name: 'Luxury Afterglow',
+    gradient: 'linear-gradient(155deg, #28104E 0%, #1C1C2B 55%, #FFD700 100%)',
+    accent: '#FFD700',
+    secondary: '#A020F0',
+  },
+];
+
+export const SOUNDTRACK_OPTIONS: string[] = [
+  'Zuri — Maboneng Dubplate (114 BPM)',
+  'Nairobi Midnight (Afro-Synth) — Zuri',
+  'Cyberpunk Hustle — Tobi Waves',
+  'Neon Pulse Beat — DJ Kairo',
+  'Original Sound — @briangathura',
+];
+
+export interface TrendingSoundItem {
+  id: string;
+  title: string;
+  artist: string;
+  genre: string;
+  durationSec: number;
+  uses: string;
+  category: string;
+  themeIndex: number;
+}
+
+export const TRENDING_SOUNDS: TrendingSoundItem[] = [
+  {
+    id: 'snd-kilimani',
+    title: 'Kilimani Sunrise',
+    artist: 'Zuri Decks',
+    genre: 'Afrobeats',
+    durationSec: 162,
+    uses: '48K uses',
+    category: 'Music',
+    themeIndex: 0,
+  },
+  {
+    id: 'snd-kizomba',
+    title: 'Kizomba Slow',
+    artist: 'Mila Solaire',
+    genre: 'Kizomba',
+    durationSec: 198,
+    uses: '33K uses',
+    category: 'Music',
+    themeIndex: 1,
+  },
+  {
+    id: 'snd-percussion',
+    title: 'Market Percussion',
+    artist: 'Tobi Waves',
+    genre: 'Percussion',
+    durationSec: 145,
+    uses: '22K uses',
+    category: 'Music',
+    themeIndex: 2,
+  },
+  {
+    id: 'snd-maboneng',
+    title: 'Maboneng Dubplate',
+    artist: 'Zuri Decks',
+    genre: 'Amapiano',
+    durationSec: 214,
+    uses: '19K uses',
+    category: 'Music',
+    themeIndex: 3,
+  },
+  {
+    id: 'snd-nbo-midnight',
+    title: 'Nairobi Midnight',
+    artist: 'DJ Kairo',
+    genre: 'Afro-Synth',
+    durationSec: 184,
+    uses: '14K uses',
+    category: 'Music',
+    themeIndex: 2,
+  },
+];
+
+export const INITIAL_POSTS: VybePost[] = [
+  {
+    id: 'v1',
+    authorUid: 'creator-zuri',
+    authorName: 'Zuri Decks',
+    handle: '@zuri_decks',
+    avatarInitials: 'ZD',
+    authorAvatarUrl: CREATOR_MEDIA.zuriRooftop,
+    verified: true,
+    followed: false,
+    isMine: false,
+    caption:
+      'Joburg Rooftop Amapiano Log-Drum Set — Live 114 BPM groove from Maboneng. Full set dropping tonight!',
+    sound: 'Zuri — Maboneng Dubplate',
+    category: 'Music',
+    hashtags: ['#Amapiano', '#JoburgNights', '#LiveDJ'],
+    mediaUrl: CREATOR_MEDIA.zuriRooftop,
+    visualTag: 'Amapiano · Live DJ',
+    themeIndex: 0,
+    likes: 15200,
+    liked: false,
+    saved: false,
+    saves: 940,
+    shares: 3420,
+    reposts: 418,
+    watchTimeScore: 94,
+    status: 'published',
+    comments: [
+      { id: 'c1', user: '@kairo_beats', text: 'That log-drum transition at 0:18 is pure fire 🔥', time: '2m' },
+      { id: 'c2', user: '@amina.ke', text: 'Maboneng rooftops never miss!', time: '14m' },
+    ],
+  },
+  {
+    id: 'v2',
+    authorUid: 'creator-nbo',
+    authorName: 'Kairo Sessions',
+    handle: '@dj_kairo_nbo',
+    avatarInitials: 'DK',
+    authorAvatarUrl: CREATOR_MEDIA.nairobiSkyline,
+    verified: true,
+    followed: true,
+    isMine: false,
+    caption:
+      'Nairobi Rooftop Sessions overlooking the city skyline — capturing live Afro-house & creator collabs.',
+    sound: 'Nairobi Midnight (Afro-Synth) — Zuri',
+    category: 'Entertainment',
+    hashtags: ['#NairobiNights', '#AfroNeonVibes2026', '#VybeConnect'],
+    mediaUrl: CREATOR_MEDIA.nairobiSkyline,
+    visualTag: 'Nairobi · 4K',
+    themeIndex: 2,
+    likes: 42800,
+    liked: false,
+    saved: true,
+    saves: 2150,
+    shares: 1420,
+    reposts: 265,
+    watchTimeScore: 91,
+    status: 'published',
+    comments: [
+      { id: 'c3', user: '@tobiwaves', text: 'Westlands skyline looking unreal tonight ✨', time: '9m' },
+    ],
+  },
+  {
+    id: 'v3',
+    authorUid: 'creator-tobi',
+    authorName: 'Tobi Waves',
+    handle: '@tobiwaves',
+    avatarInitials: 'TW',
+    authorAvatarUrl: CREATOR_MEDIA.tobiStudio,
+    verified: true,
+    followed: true,
+    isMine: false,
+    caption:
+      'POV: You turned your bedroom studio into a late-night Afro-synth hit factory. Drop a rocket if you want the stems!',
+    sound: 'Cyberpunk Hustle — Tobi Waves',
+    category: 'Technology',
+    hashtags: ['#MusicProducer', '#CreatorEconomy', '#AfroSynth'],
+    mediaUrl: CREATOR_MEDIA.tobiStudio,
+    visualTag: 'Studio Session',
+    themeIndex: 1,
+    likes: 19450,
+    liked: true,
+    saved: false,
+    saves: 1120,
+    shares: 890,
+    reposts: 192,
+    watchTimeScore: 87,
+    status: 'published',
+    comments: [
+      { id: 'c4', user: '@brian_tech', text: 'Clean MIDI setup! Need this on Spotify 🙌', time: '5m' },
+    ],
+  },
+  {
+    id: 'v4',
+    authorUid: 'creator-mila',
+    authorName: 'Mila Solaire',
+    handle: '@milasolaire',
+    avatarInitials: 'MS',
+    authorAvatarUrl: CREATOR_MEDIA.milaArtStudio,
+    verified: false,
+    followed: true,
+    isMine: false,
+    caption:
+      '30-second digital portrait speedpaint in my studio — blending contemporary African motifs with warm editorial lighting.',
+    sound: 'Neon Pulse Beat — DJ Kairo',
+    category: 'Art',
+    hashtags: ['#DigitalArt', '#Creativity', '#AfricanCreators'],
+    mediaUrl: CREATOR_MEDIA.milaArtStudio,
+    visualTag: 'Art Timelapse',
+    themeIndex: 3,
+    likes: 64100,
+    liked: false,
+    saved: false,
+    saves: 4300,
+    shares: 3100,
+    reposts: 610,
+    watchTimeScore: 96,
+    status: 'published',
+    comments: [
+      { id: 'c5', user: '@artby_sam', text: 'The palette balance is chef’s kiss 👌', time: '22m' },
+    ],
+  },
+];
+
+export { COIN_PACKAGES, INITIAL_GIFT_CATALOGUE as GIFT_TIERS, DEFAULT_ECONOMY_CONFIG } from './giftCatalogue';
+
+export {
+  DEFAULT_PREMIUM_PLAN_CONFIG,
+  buildOfficialVybePlusPlans,
+  SUBSCRIPTION_PLANS,
+  PREMIUM_PROFILE_THEMES,
+  PREMIUM_COMMUNITY_THEMES,
+} from './premiumConfig';
+
+export const TOP_CREATORS: CreatorSummary[] = [
+  {
+    uid: OFFICIAL_VYBE_UID,
+    name: OFFICIAL_VYBE_NAME,
+    handle: OFFICIAL_VYBE_HANDLE,
+    diamonds: '140.0K',
+    initials: 'VC',
+    specialty: 'Official Vybe Connect Updates',
+    views: '12.4M',
+    engagementRate: '14.8%',
+    verified: true,
+    isOfficialAccount: true,
+  },
+  {
+    uid: 'creator-zuri',
+    name: 'Zuri Decks',
+    handle: '@zuri_decks',
+    diamonds: '84.2K',
+    initials: 'ZD',
+    specialty: 'Amapiano & Rooftop Sets',
+    views: '4.8M',
+    engagementRate: '11.4%',
+    verified: true,
+  },
+  {
+    uid: 'creator-nbo',
+    name: 'DJ Kairo',
+    handle: '@dj_kairo_nbo',
+    diamonds: '62.9K',
+    initials: 'DK',
+    specialty: 'Nairobi Afro-House Live',
+    views: '3.6M',
+    engagementRate: '9.8%',
+    verified: true,
+  },
+  {
+    uid: 'creator-tobi',
+    name: 'Tobi Waves',
+    handle: '@tobiwaves',
+    diamonds: '49.1K',
+    initials: 'TW',
+    specialty: 'Bedroom Studio Beats',
+    views: '2.9M',
+    engagementRate: '10.2%',
+    verified: true,
+  },
+  {
+    uid: 'creator-mila',
+    name: 'Mila Solaire',
+    handle: '@milasolaire',
+    diamonds: '38.5K',
+    initials: 'MS',
+    specialty: 'Contemporary Digital Art',
+    views: '2.1M',
+    engagementRate: '12.1%',
+    verified: false,
+  },
+];
+
+export interface SeedCreatorMetadata {
+  uid: string;
+  handle: string;
+  name: string;
+  bio: string;
+  avatarUrl: string;
+  avatarInitials: string;
+  verified: boolean;
+  isOfficialAccount?: boolean;
+  city: string;
+  country: string;
+  specialty: string;
+  interests: string[];
+  followersCount: string;
+  followingCount: number;
+  likesCount: string;
+}
+
+export const SEED_CREATOR_DIRECTORY: SeedCreatorMetadata[] = [
+  {
+    uid: OFFICIAL_VYBE_UID,
+    handle: OFFICIAL_VYBE_HANDLE,
+    name: OFFICIAL_VYBE_NAME,
+    bio: 'Official Vybe Connect account · Platform updates, creator spotlights, safety announcements & community highlights.',
+    avatarUrl: '',
+    avatarInitials: 'VC',
+    verified: true,
+    isOfficialAccount: true,
+    city: 'Nairobi, KE',
+    country: 'Kenya',
+    specialty: 'Official Platform Account',
+    interests: ['Music', 'Technology', 'Creativity', 'Entertainment', 'Business'],
+    followersCount: '250K',
+    followingCount: 12,
+    likesCount: '4.6M',
+  },
+  {
+    uid: 'creator-zuri',
+    handle: '@zuri_decks',
+    name: 'Zuri Decks',
+    bio: 'Amapiano DJ & live rooftop set producer out of Maboneng. Always open to collaborating with vocalists and visual artists.',
+    avatarUrl: CREATOR_MEDIA.zuriRooftop,
+    avatarInitials: 'ZD',
+    verified: true,
+    city: 'Johannesburg, ZA',
+    country: 'South Africa',
+    specialty: 'Amapiano & Rooftop Sets',
+    interests: ['Music', 'Entertainment', 'Creativity'],
+    followersCount: '128.4K',
+    followingCount: 214,
+    likesCount: '1.9M',
+  },
+  {
+    uid: 'creator-nbo',
+    handle: '@dj_kairo_nbo',
+    name: 'Kairo Sessions',
+    bio: 'Nairobi Afro-House selector & live skyline session host curating late-night electronic sets across East Africa.',
+    avatarUrl: CREATOR_MEDIA.nairobiSkyline,
+    avatarInitials: 'DK',
+    verified: true,
+    city: 'Nairobi, KE',
+    country: 'Kenya',
+    specialty: 'Nairobi Afro-House Live',
+    interests: ['Music', 'Entertainment', 'Technology'],
+    followersCount: '94.6K',
+    followingCount: 168,
+    likesCount: '1.4M',
+  },
+  {
+    uid: 'creator-tobi',
+    handle: '@tobiwaves',
+    name: 'Tobi Waves',
+    bio: 'Bedroom studio synth architect crafting Afro-synth grooves, stems, and creator production breakdowns.',
+    avatarUrl: CREATOR_MEDIA.tobiStudio,
+    avatarInitials: 'TW',
+    verified: true,
+    city: 'Lagos, NG',
+    country: 'Nigeria',
+    specialty: 'Bedroom Studio Beats',
+    interests: ['Technology', 'Music', 'Creativity'],
+    followersCount: '71.2K',
+    followingCount: 305,
+    likesCount: '890K',
+  },
+  {
+    uid: 'creator-mila',
+    handle: '@milasolaire',
+    name: 'Mila Solaire',
+    bio: 'Contemporary digital portrait artist exploring Afrofuturist palettes, studio timelapses, and warm editorial lighting.',
+    avatarUrl: CREATOR_MEDIA.milaArtStudio,
+    avatarInitials: 'MS',
+    verified: false,
+    city: 'Lagos, NG',
+    country: 'Nigeria',
+    specialty: 'Contemporary Digital Art',
+    interests: ['Art', 'Creativity', 'Lifestyle'],
+    followersCount: '58.9K',
+    followingCount: 192,
+    likesCount: '740K',
+  },
+];
+
+export const INITIAL_MATCH_CANDIDATES: MatchCandidate[] = [
+  {
+    id: 'm1',
+    uid: 'creator-zuri',
+    name: 'Zuri Decks',
+    handle: '@zuri_decks',
+    initials: 'ZD',
+    city: 'Johannesburg, ZA',
+    country: 'South Africa',
+    gender: 'Women',
+    language: 'English / Zulu',
+    bio: 'Amapiano DJ & live set producer. Always open to collaborating with vocalists and visual artists.',
+    interests: ['Music', 'Entertainment', 'Creativity'],
+    verified: true,
+    status: 'none',
+  },
+  {
+    id: 'm2',
+    uid: 'creator_amina_ke',
+    name: 'Amina Hassan',
+    handle: '@amina.ke',
+    initials: 'AH',
+    city: 'Nairobi, KE',
+    country: 'Kenya',
+    gender: 'Women',
+    language: 'English / Swahili',
+    bio: 'Tech founder & EdTech storyteller building digital skills communities in East Africa.',
+    interests: ['Technology', 'Education', 'Business'],
+    verified: true,
+    status: 'none',
+  },
+  {
+    id: 'm3',
+    uid: 'creator_kofi_builds',
+    name: 'Kofi Mensah',
+    handle: '@kofi_builds',
+    initials: 'KM',
+    city: 'Accra, GH',
+    country: 'Ghana',
+    gender: 'Men',
+    language: 'English / Twi',
+    bio: 'Indie game creator and esports commentator hosting weekly community tournaments.',
+    interests: ['Gaming', 'Technology', 'Sports'],
+    verified: false,
+    status: 'none',
+  },
+  {
+    id: 'm4',
+    uid: 'creator-mila',
+    name: 'Mila Solaire',
+    handle: '@milasolaire',
+    initials: 'MS',
+    city: 'Lagos, NG',
+    country: 'Nigeria',
+    gender: 'Women',
+    language: 'English / Yoruba',
+    bio: 'Contemporary digital portrait artist exploring Afrofuturist palettes and timelapses.',
+    interests: ['Art', 'Creativity', 'Lifestyle'],
+    verified: false,
+    status: 'accepted',
+  },
+];
+
+export const INITIAL_COMMUNITIES: CommunityItem[] = [
+  {
+    id: 'comm-music',
+    name: 'Afro-Sound & Amapiano Producers',
+    category: 'Music',
+    description: 'Share drum kits, rooftop live sets, stems, and collaborate with vocalists across Africa.',
+    visibility: 'public',
+    membersCount: 14820,
+    joined: true,
+    announcement: 'Weekly Beat Cypher goes live Friday at 8:00 PM EAT.',
+    upcomingEvent: 'Maboneng × Nairobi Live Synth Showcase · Fri 20:00 EAT',
+    posts: [
+      { id: 'cp1', author: '@zuri_decks', text: 'Dropped the 114 BPM log-drum pack for community members!', time: '18m ago' },
+      { id: 'cp2', author: '@tobiwaves', text: 'Who wants to hop on a collab hook tonight?', time: '1h ago' },
+    ],
+  },
+  {
+    id: 'comm-tech',
+    name: 'African Builders & Tech Creators',
+    category: 'Technology',
+    description: 'Product engineering, AI tools, mobile apps, and creator-tech founders sharing real builds.',
+    visibility: 'public',
+    membersCount: 9340,
+    joined: true,
+    announcement: 'Demo Day submissions open for creators building fintech & social apps.',
+    upcomingEvent: 'Nairobi Builders Roundtable · Sat 15:00 EAT',
+    posts: [
+      { id: 'cp3', author: '@briangathura', text: 'Shipping VYBE CONNECT 2026 platform tools for creators.', time: '35m ago' },
+    ],
+  },
+  {
+    id: 'comm-biz',
+    name: 'Creator Economy & Digital Business',
+    category: 'Business',
+    description: 'Monetisation strategies, brand deals, Paystack payouts, and audience growth playbooks.',
+    visibility: 'public',
+    membersCount: 6210,
+    joined: false,
+    announcement: 'Read the 60/40 Creator Monetisation breakdown in our pinned guide.',
+    posts: [
+      { id: 'cp4', author: '@amina.ke', text: 'How consistent 45-second educational clips grew my audience 3x.', time: '3h ago' },
+    ],
+  },
+  {
+    id: 'comm-art',
+    name: 'Visual Arts & Motion Studio',
+    category: 'Art',
+    description: 'Speedpaints, 3D motion, photography, and contemporary African illustration.',
+    visibility: 'public',
+    membersCount: 5180,
+    joined: false,
+    announcement: 'Submit your portrait series for next week’s Discover Spotlight.',
+    posts: [
+      { id: 'cp5', author: '@milasolaire', text: 'Sharing my brush settings for warm tungsten studio glow.', time: '5h ago' },
+    ],
+  },
+];
+
+export const INITIAL_NOTIFICATIONS: InboxNotification[] = [
+  { id: 1, category: 'gift', text: '@zuri_decks sent you a Crown gift (100 VC)', time: '4m ago', unread: true },
+  { id: 2, category: 'social', text: '@tobiwaves started following you', time: '19m ago', unread: true },
+  { id: 3, category: 'social', text: '@amina.ke liked your Vybe "Nairobi Rooftop Sessions..."', time: '1h ago', unread: false },
+  { id: 4, category: 'system', text: 'Your account meets 18+ creator eligibility requirements', time: '3h ago', unread: false },
+];
+
+export const INITIAL_MESSAGES: DirectMessageThread[] = [
+  {
+    id: 'dm-vybe-official',
+    peerUid: OFFICIAL_VYBE_UID,
+    handle: OFFICIAL_VYBE_HANDLE,
+    name: OFFICIAL_VYBE_NAME,
+    initials: 'VC',
+    verified: true,
+    isOfficialAccount: true,
+    isOnline: true,
+    preview: 'Welcome to Vybe Connect! Official updates & creator news appear here.',
+    time: 'Official',
+    unread: false,
+    messages: [
+      {
+        id: 'm-official-1',
+        senderUid: OFFICIAL_VYBE_UID,
+        sender: OFFICIAL_VYBE_HANDLE,
+        senderVerified: true,
+        text: 'Welcome to Vybe Connect! This is the official verified Vybe Connect 01 (@vybeconnect01) account for platform updates, creator programs, and safety notices.',
+        time: 'Official',
+        isMe: false,
+        messageType: 'text',
+      },
+    ],
+  },
+  {
+    id: 'dm-zuri',
+    peerUid: 'creator-zuri',
+    handle: '@zuri_decks',
+    name: 'Zuri Decks',
+    initials: 'ZD',
+    avatarUrl: CREATOR_MEDIA.zuriRooftop,
+    verified: true,
+    isOnline: true,
+    needsWave: true,
+    preview: 'Say hi to Zuri Decks 👋',
+    time: '12m',
+    unread: true,
+    messages: [
+      { id: 'm1', senderUid: 'creator-zuri', sender: '@zuri_decks', senderVerified: true, text: 'Hey! Loved your energy on the feed.', time: '14m', isMe: false, messageType: 'text' },
+      { id: 'm2', senderUid: 'creator-zuri', sender: '@zuri_decks', senderVerified: true, text: 'Yo! Let’s collab on the #Amapiano rooftop live stream 🔥', time: '12m', isMe: false, messageType: 'text' },
+    ],
+  },
+  {
+    id: 'dm-kairo',
+    peerUid: 'creator-nbo',
+    handle: '@dj_kairo_nbo',
+    name: 'DJ Kairo',
+    initials: 'DK',
+    avatarUrl: CREATOR_MEDIA.nairobiSkyline,
+    verified: true,
+    isOnline: false,
+    preview: 'Seen',
+    time: '1h',
+    unread: false,
+    messages: [
+      { id: 'm3', senderUid: 'creator-nbo', sender: '@dj_kairo_nbo', senderVerified: true, text: 'Thanks for tuning into the Nairobi live set 🙌', time: '1h', isMe: false, messageType: 'text' },
+    ],
+  },
+  {
+    id: 'dm-tobi',
+    peerUid: 'creator-tobi',
+    handle: '@tobiwaves',
+    name: 'Tobi Waves',
+    initials: 'TW',
+    avatarUrl: CREATOR_MEDIA.tobiStudio,
+    verified: true,
+    isOnline: true,
+    preview: 'Reacted ❤️ to your message',
+    time: '11 Nov',
+    unread: false,
+    messages: [
+      { id: 'm4', senderUid: 'creator-tobi', sender: '@tobiwaves', senderVerified: true, text: 'Mastered the Afro-synth bounce—ready for tonight!', time: '11 Nov', isMe: false, messageType: 'text' },
+    ],
+  },
+  {
+    id: 'dm-mila',
+    peerUid: 'creator-mila',
+    handle: '@milasolaire',
+    name: 'Mila Solaire',
+    initials: 'MS',
+    avatarUrl: CREATOR_MEDIA.milaArtStudio,
+    verified: false,
+    needsWave: true,
+    preview: 'Say hi to @milasolaire',
+    time: '2d',
+    unread: false,
+    messages: [],
+  },
+  {
+    id: 'grp-builders',
+    handle: 'Nairobi Creators Group',
+    name: 'Nairobi Creators Group',
+    initials: 'NC',
+    isGroup: true,
+    preview: 'Tobi: Uploaded the new synth stems for Friday!',
+    time: '4h',
+    unread: false,
+    messages: [
+      { id: 'm5', senderUid: 'creator-tobi', sender: '@tobiwaves', senderVerified: true, text: 'Uploaded the new synth stems for Friday!', time: '4h', isMe: false, messageType: 'file' },
+    ],
+  },
+  {
+    id: 'req-amina',
+    peerUid: 'creator_amina_ke',
+    handle: '@amina.ke',
+    name: 'Amina Hassan',
+    initials: 'AH',
+    verified: true,
+    isRequest: true,
+    needsWave: true,
+    preview: 'Would love to invite you to Nairobi Builders Demo Day!',
+    time: '3h',
+    unread: true,
+    messages: [
+      { id: 'm6', senderUid: 'creator_amina_ke', sender: '@amina.ke', senderVerified: true, text: 'Would love to invite you to Nairobi Builders Demo Day!', time: '3h', isMe: false, messageType: 'text' },
+    ],
+  },
+];
+
+export const SAMPLE_LIVE_MESSAGES: Omit<LiveChatMessage, 'id'>[] = [
+  { uid: OFFICIAL_VYBE_UID, user: OFFICIAL_VYBE_HANDLE, verified: true, isOfficialAccount: true, text: 'Welcome to the official live stage! Keep the vibes respectful.' },
+  { uid: 'creator-zuri', user: '@zuri_decks', verified: true, text: 'Joburg × Nairobi in the building!! 🔥' },
+  { user: '@kairo_fan', verified: false, text: 'Play that Afro-Tech remix next!' },
+  { uid: 'creator_amina_ke', user: '@amina.ke', verified: true, text: 'Vibes are immaculate tonight ✨' },
+  { user: '@dev_sam', verified: false, text: 'Just dropped a follow 🙌' },
+  { user: '@tasha_v', verified: false, text: 'Dropping Diamonds for the set 💎' },
+];
+
+export const HELP_FAQS = [
+  {
+    q: 'How do Vybe Coins (VC) work?',
+    a: 'Vybe Coins (VC) are digital platform credits valued at 130 VC = $1.00 USD (~$0.0077 per VC). Official Coin Packages range from Starter (50 VC / $0.38 USD) up to Elite (20,000 VC + 5,000 Bonus / $153.85 USD) and are credited strictly after backend PayPal or Paystack USD verification.',
+  },
+  {
+    q: 'How do creators generate income on Vybe Connect?',
+    a: 'Like TikTok, eligible 18+ creators earn USD across five channels: Virtual Gifts (70% creator / 30% platform split), Creator Rewards Program ($0.65 USD per 1,000 qualified views), Fan Club Subscriptions (70/30 split), Creator Shop Affiliate Commissions (80/20 split), and Brand Marketplace campaigns.',
+  },
+  {
+    q: 'Why does Vybe Connect require users to be 18+?',
+    a: 'Per Section 2 of our Terms and Conditions (effective 19 November 2026), Vybe Connect is intended for users aged 18 and above to safeguard USD digital payments, creator monetisation, live broadcasting, and open community interactions.',
+  },
+  {
+    q: 'Can I make Audio and Video calls in Chat?',
+    a: 'Yes! Open any conversation in Inbox and tap the cellphone icon in the top-right chat header to choose between an Audio Call or Video Call.',
+  },
+  {
+    q: 'Which email should I contact for payment vs general support?',
+    a: 'For coin purchase problems, Paystack or PayPal payments, failed transactions, missing coins, wallet balance issues, refunds, duplicate charges, or creator payouts, email vybepaymentshq@gmail.com. For account, login, profile, user reporting, harassment, content complaints, technical issues, or general support, email Vybeconnect01@gmail.com.',
+  },
+];

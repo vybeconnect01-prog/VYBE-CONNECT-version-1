@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #10101B;
+  --color-surface: #151524;
+  --color-card: #1C1C2B;
+  --color-vybeCyan: #00F0FF;
+  --color-vybePink: #FF2A85;
+  --color-vybePurple: #A020F0;
+  --color-vybeGold: #FFD700;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #10101B;
+    color: #FAFAFA;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Keyframes */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes pulseGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 15px rgba(160, 32, 240, 0.4), 0 0 28px rgba(255, 42, 133, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(160, 32, 240, 0.7), 0 0 40px rgba(255, 42, 133, 0.45);
+  }
+}
+
+@keyframes floatUp {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-65px) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-130px) scale(0.95);
+  }
+}
+
+@keyframes popBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2) rotate(-15deg);
+    opacity: 0;
+  }
+  35% {
+    transform: translate(-50%, -50%) scale(1.25) rotate(6deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -65%) scale(1.4) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-spin-slow {
+  animation: spin 6s linear infinite;
+}
+
+.animate-marquee {
+  animation: marquee 11s linear infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2.5s ease-in-out infinite;
+}
+
+.animate-float-up {
+  animation: floatUp 1.4s ease-out forwards;
+}
+
+.heart-burst {
+  animation: popBurst 0.85s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  pointer-events: none;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Hide scrollbars while preserving smooth scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Vertical snap container */
+.feed-snap-container {
+  scroll-snap-type: y mandatory;
+  overflow-y: auto;
+  height: 100%;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
+}
+
+.feed-snap-item {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  flex-shrink: 0;
+  contain: layout style paint;
+  touch-action: pan-y;
+}
+
+/* Glassmorphism utilities */
+.glass {
+  background: rgba(28, 28, 43, 0.76);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.glass-strong {
+  background: rgba(16, 16, 27, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Custom neon gradient borders and text */
+.vybe-gradient-bg {
+  background: linear-gradient(135deg, #A020F0 0%, #FF2A85 100%);
+}
+
+.vybe-gradient-text {
+  background: linear-gradient(135deg, #00F0FF 0%, #A020F0 52%, #FF2A85 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Live chat mask fade */
+.chat-fade-mask {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-slow,
+  .animate-marquee,
+  .animate-pulse-glow {
+    animation: none;
+  }
+}

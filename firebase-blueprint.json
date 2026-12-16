@@ -1,0 +1,394 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public creator profile visible across feed, discover, match, and communities without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "bio": { "type": "string", "maxLength": 240 },
+        "avatarInitials": { "type": "string", "maxLength": 4 },
+        "interests": { "type": "array", "description": "Max 10 user interest categories." },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "verified": { "type": "boolean" },
+        "ageVerified": { "type": "boolean" },
+        "subscriptionTier": { "type": "string", "enum": ["free", "vybe_plus_monthly", "vybe_plus_annual", "vybe_plus", "basic", "pro", "ultimate"] },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "displayName", "subscriptionTier", "accountStatus", "createdAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII and privacy settings accessible only to the owning user or verified admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "birthYear": { "type": "integer" },
+        "country": { "type": "string", "maxLength": 80 },
+        "allowMessagesFrom": { "type": "string", "enum": ["everyone", "followers", "nobody"] },
+        "profileVisibility": { "type": "string", "enum": ["public", "followers"] },
+        "acceptedTermsVersion": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "allowMessagesFrom", "profileVisibility", "acceptedTermsVersion", "createdAt"]
+    },
+    "VideoPost": {
+      "title": "VideoPost",
+      "description": "Short-form video entry in the Vybe Connect social feed.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "sound": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 40 },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "posterUrl": { "type": "string", "maxLength": 200000 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "hashtags": { "type": "array" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "sharesCount": { "type": "integer" },
+        "savesCount": { "type": "integer" },
+        "viewsCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["published", "flagged", "removed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "handle", "caption", "status", "createdAt"]
+    },
+    "VideoComment": {
+      "title": "VideoComment",
+      "description": "Comment on a short-form video.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string", "maxLength": 128 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "userHandle": { "type": "string", "maxLength": 40 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "authorUid", "userHandle", "text", "createdAt"]
+    },
+    "WalletAccount": {
+      "title": "WalletAccount",
+      "description": "Three separated digital wallet balances: Purchased Vybe Coins (VC), Promotional Bonus Coins (VC), and Creator Earnings (KES).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "purchasedCoins": { "type": "integer" },
+        "bonusCoins": { "type": "integer" },
+        "giftSpendingVc": { "type": "integer" },
+        "bonusSpendingVc": { "type": "integer" },
+        "totalEarningsKes": { "type": "number" },
+        "pendingEarningsKes": { "type": "number" },
+        "availableEarningsKes": { "type": "number" },
+        "withdrawnKes": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "purchasedCoins", "bonusCoins", "giftSpendingVc", "pendingEarningsKes", "availableEarningsKes", "updatedAt"]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "Immutable financial transaction ledger entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "txType": { "type": "string", "enum": ["coin_purchase", "bonus_credit", "gift_sent", "gift_received", "creator_earning", "withdrawal", "subscription", "refund", "chargeback"] },
+        "amountVc": { "type": "integer" },
+        "bonusVc": { "type": "integer" },
+        "amountKes": { "type": "number" },
+        "usdAmount": { "type": "number" },
+        "creatorEarningsKes": { "type": "number" },
+        "platformCommissionKes": { "type": "number" },
+        "fundingSource": { "type": "string", "enum": ["purchased", "bonus"] },
+        "quantity": { "type": "integer" },
+        "recipientHandle": { "type": "string", "maxLength": 40 },
+        "reference": { "type": "string", "maxLength": 120 },
+        "provider": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "verified", "completed", "failed", "refunded", "chargeback"] },
+        "description": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "txType", "reference", "status", "createdAt"]
+    },
+    "GiftEvent": {
+      "title": "GiftEvent",
+      "description": "Virtual gift sent in feed or live stream with configurable creator/platform split (70% creator / 30% platform).",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderHandle": { "type": "string", "maxLength": 40 },
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "recipientHandle": { "type": "string", "maxLength": 40 },
+        "giftId": { "type": "string", "maxLength": 60 },
+        "giftName": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 60 },
+        "rarity": { "type": "string", "enum": ["Starter", "Premium", "VIP", "Luxury", "Ultra-Exclusive"] },
+        "quantity": { "type": "integer" },
+        "fundingSource": { "type": "string", "enum": ["purchased", "bonus"] },
+        "costVc": { "type": "integer" },
+        "grossKes": { "type": "number" },
+        "usdValue": { "type": "number" },
+        "creatorShareKes": { "type": "number" },
+        "platformShareKes": { "type": "number" },
+        "contextType": { "type": "string", "enum": ["video", "live", "profile", "chat"] },
+        "contextId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "recipientHandle", "giftId", "costVc", "createdAt"]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Creator payout request tracked for verification and settlement.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "amountKes": { "type": "number" },
+        "channel": { "type": "string", "enum": ["mpesa", "bank", "paypal"] },
+        "destination": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "paid", "rejected"] },
+        "reference": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "amountKes", "channel", "destination", "status", "reference", "createdAt"]
+    },
+    "Community": {
+      "title": "Community",
+      "description": "Interest-based public or private community.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 300 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "membersCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "category", "visibility", "createdAt"]
+    },
+    "MatchConnection": {
+      "title": "MatchConnection",
+      "description": "Consent-based mutual match request.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "targetHandle": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined", "blocked"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "targetHandle", "status", "createdAt"]
+    },
+    "DirectThreadMessage": {
+      "title": "DirectThreadMessage",
+      "description": "Private or group chat message with strict UID addressing and delivery/read receipts.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "maxLength": 128 },
+        "conversationId": { "type": "string", "maxLength": 128 },
+        "threadId": { "type": "string", "maxLength": 128 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderHandle": { "type": "string", "maxLength": 60 },
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "recipientHandle": { "type": "string", "maxLength": 60 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "messageType": { "type": "string", "enum": ["text", "voice", "image", "video", "file"] },
+        "deliveryStatus": { "type": "string", "enum": ["sent", "delivered", "read"] },
+        "readStatus": { "type": "boolean" },
+        "deliveredAt": { "type": "string", "format": "date-time" },
+        "readAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "fileName": { "type": "string", "maxLength": 160 },
+        "fileSize": { "type": "integer" },
+        "durationSec": { "type": "number" },
+        "clientRequestId": { "type": "string", "maxLength": 80 },
+        "e2eeVersion": { "type": "string", "maxLength": 32 },
+        "e2eeSenderPubJwk": { "type": "string", "maxLength": 1024 },
+        "e2eeIv": { "type": "string", "maxLength": 128 },
+        "e2eeMac": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadId", "senderUid", "senderHandle", "text", "messageType", "createdAt"]
+    },
+    "LiveStreamSession": {
+      "title": "LiveStreamSession",
+      "description": "Creator-led one-to-many live broadcast.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string", "maxLength": 128 },
+        "hostHandle": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["live", "scheduled", "ended"] },
+        "viewerCount": { "type": "integer" },
+        "diamondsTotal": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostUid", "hostHandle", "title", "status", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Safety, abuse, or copyright report.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string", "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["video", "user", "comment", "stream", "community"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["open", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "targetType", "targetId", "reason", "status", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support or appeal ticket with reference code.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "referenceCode": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "maxLength": 60 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "referenceCode", "category", "subject", "message", "status", "createdAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Audit log of sensitive administrative actions.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "action", "targetId", "createdAt"]
+    },
+    "EconomyConfig": {
+      "title": "EconomyConfig",
+      "description": "Configurable platform exchange rates, commission split, fraud limits, and gifting visibility.",
+      "type": "object",
+      "properties": {
+        "kesPerUsd": { "type": "number" },
+        "coinToKesRate": { "type": "number" },
+        "creatorSharePercent": { "type": "number" },
+        "platformSharePercent": { "type": "number" },
+        "minGiftVc": { "type": "integer" },
+        "maxGiftUsd": { "type": "number" },
+        "highValueConfirmVc": { "type": "integer" },
+        "dailySpendingLimitVc": { "type": "integer" },
+        "monthlySpendingLimitVc": { "type": "integer" },
+        "giftsVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kesPerUsd", "coinToKesRate", "creatorSharePercent", "platformSharePercent", "minGiftVc", "maxGiftUsd", "highValueConfirmVc", "dailySpendingLimitVc", "giftsVisible", "updatedAt"]
+    },
+    "GiftCatalogItem": {
+      "title": "GiftCatalogItem",
+      "description": "Virtual gift item definition managed in the gift marketplace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "name": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 60 },
+        "emoji": { "type": "string", "maxLength": 16 },
+        "artworkUrl": { "type": "string" },
+        "costVc": { "type": "integer" },
+        "kesValue": { "type": "number" },
+        "usdValue": { "type": "number" },
+        "rarity": { "type": "string", "enum": ["Starter", "Premium", "VIP", "Luxury", "Ultra-Exclusive"] },
+        "animationType": { "type": "string", "enum": ["lightweight", "animated_sound", "vip_effects", "cinematic", "ultra_fullscreen"] },
+        "animationAsset": { "type": "string", "maxLength": 120 },
+        "soundEffect": { "type": "string", "enum": ["none", "chime", "sparkle", "fanfare", "cinematic_boom", "cosmic_anthem"] },
+        "active": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "emoji", "costVc", "rarity", "animationType", "animationAsset", "soundEffect", "active", "description", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public creator profiles without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated user PII and privacy controls."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoPost" },
+      "description": "Short-form videos for Home and Discover feeds."
+    },
+    "/videos/{videoId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/VideoComment" },
+      "description": "Comments nested under a parent video."
+    },
+    "/wallets/{userId}": {
+      "schema": { "$ref": "#/entities/WalletAccount" },
+      "description": "User coin and creator earnings balances."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/LedgerTransaction" },
+      "description": "Immutable financial ledger records."
+    },
+    "/giftEvents/{giftId}": {
+      "schema": { "$ref": "#/entities/GiftEvent" },
+      "description": "Virtual gifting transactions and revenue splits."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Creator payout requests."
+    },
+    "/communities/{communityId}": {
+      "schema": { "$ref": "#/entities/Community" },
+      "description": "Interest communities."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchConnection" },
+      "description": "Mutual interest connection requests."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectThreadMessage" },
+      "description": "Private and group chat messages."
+    },
+    "/liveStreams/{streamId}": {
+      "schema": { "$ref": "#/entities/LiveStreamSession" },
+      "description": "Live broadcast sessions."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Content and safety reports."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Support inquiries and appeals."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Audit log of admin moderation and financial actions."
+    },
+    "/economyConfig/{configId}": {
+      "schema": { "$ref": "#/entities/EconomyConfig" },
+      "description": "Configurable platform economy rates, fraud thresholds, and gift visibility."
+    },
+    "/giftCatalog/{giftId}": {
+      "schema": { "$ref": "#/entities/GiftCatalogItem" },
+      "description": "Admin-managed virtual gift catalogue items and assets."
+    }
+  }
+}

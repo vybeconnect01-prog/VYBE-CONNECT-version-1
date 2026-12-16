@@ -1,0 +1,21 @@
+[Unit]
+Description=VYBE CONNECT Node.js Production Server
+After=network.target
+
+[Service]
+Type=simple
+User=vybe
+Group=vybe
+WorkingDirectory=/var/www/vybe-connect
+EnvironmentFile=/var/www/vybe-connect/.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
