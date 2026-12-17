@@ -661,6 +661,10 @@ interface SettingsAndHelpViewProps {
   user: UserProfile;
   isAuthenticated?: boolean;
   userEmail?: string | null;
+  emailVerified?: boolean;
+  onResendEmailVerification?: () => Promise<void> | void;
+  onCheckEmailVerification?: () => Promise<void> | void;
+  onSendPasswordReset?: (email: string) => Promise<{ ok: boolean; message: string }>;
   tickets: SupportTicket[];
   premiumState?: UserSubscriptionState | null;
   onOpenPremium?: () => void;
@@ -708,6 +712,10 @@ export function SettingsAndHelpView({
   user,
   isAuthenticated = false,
   userEmail = null,
+  emailVerified = true,
+  onResendEmailVerification,
+  onCheckEmailVerification,
+  onSendPasswordReset,
   tickets,
   premiumState = null,
   onOpenPremium,
@@ -860,7 +868,19 @@ export function SettingsAndHelpView({
               </button>
 
               {securityOpen && (
-                <div className="px-4 pb-4 pt-2 bg-surface/60 border-t border-white/8 space-y-2.5">
+                <div className="px-4 pb-4 pt-2 bg-surface/60 border-t border-white/8 space-y-3">
+                  {isAuthenticated && userEmail && (
+                    <div className="text-[11px] text-zinc-300 flex items-center justify-between gap-2">
+                      <span>Email Verification ({userEmail})</span>
+                      <span
+                        className={`font-bold ${
+                          emailVerified ? 'text-emerald-400' : 'text-amber-300'
+                        }`}
+                      >
+                        {emailVerified ? 'Verified' : 'Pending verification'}
+                      </span>
+                    </div>
+                  )}
                   <div className="text-[11px] text-zinc-300 flex items-center justify-between gap-2">
                     <span>Biometric &amp; Passkey Lock</span>
                     <span
@@ -872,6 +892,33 @@ export function SettingsAndHelpView({
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {isAuthenticated && !emailVerified && onResendEmailVerification && (
+                      <button
+                        type="button"
+                        onClick={() => void onResendEmailVerification()}
+                        className="px-3.5 py-2 min-h-[38px] rounded-xl bg-vybeCyan/15 border border-vybeCyan/35 text-xs font-bold text-vybeCyan hover:bg-vybeCyan/25 transition cursor-pointer"
+                      >
+                        Resend Verification Email
+                      </button>
+                    )}
+                    {isAuthenticated && !emailVerified && onCheckEmailVerification && (
+                      <button
+                        type="button"
+                        onClick={() => void onCheckEmailVerification()}
+                        className="px-3.5 py-2 min-h-[38px] rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white hover:bg-white/15 transition cursor-pointer"
+                      >
+                        Refresh Verification Status
+                      </button>
+                    )}
+                    {isAuthenticated && userEmail && onSendPasswordReset && (
+                      <button
+                        type="button"
+                        onClick={() => void onSendPasswordReset(userEmail)}
+                        className="px-3.5 py-2 min-h-[38px] rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-zinc-200 hover:bg-white/10 transition cursor-pointer"
+                      >
+                        Send Password Reset Email
+                      </button>
+                    )}
                     {onOpenBiometricSecurity && (
                       <button
                         type="button"

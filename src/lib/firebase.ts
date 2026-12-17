@@ -1,8 +1,15 @@
 import { initializeApp } from 'firebase/app';
 import {
+  type Auth,
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
   getAuth,
   GoogleAuthProvider,
+  indexedDBLocalPersistence,
+  initializeAuth,
   onAuthStateChanged,
+  setPersistence,
   signInWithPopup,
   User,
 } from 'firebase/auth';
@@ -34,11 +41,51 @@ function createResilientFirestore(): Firestore {
   }
 }
 
+function createPersistentAuth(): Auth {
+  if (typeof window === 'undefined') {
+    return getAuth(app);
+  }
+  try {
+    return initializeAuth(app, {
+      persistence: [
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
+        browserSessionPersistence,
+      ],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch {
+    return getAuth(app);
+  }
+}
+
 export const db = createResilientFirestore();
 // Keep internal SDK stream retry warnings quiet so structured handleFirestoreError logs stay clear.
 setLogLevel('silent');
-export const auth = getAuth(app);
+export const auth = createPersistentAuth();
 export const storage = getStorage(app);
+
+let persistenceInitPromise: Promise<void> | null = null;
+
+export async function ensureAuthPersistence(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  if (!persistenceInitPromise) {
+    persistenceInitPromise = (async () => {
+      try {
+        await setPersistence(auth, indexedDBLocalPersistence);
+        return;
+      } catch {
+        // Fallback to localStorage persistence if IndexedDB is blocked
+      }
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+      } catch {
+        // Keep initialized persistence fallback
+      }
+    })();
+  }
+  await persistenceInitPromise;
+}
 
 export const GOOGLE_WORKSPACE_SCOPES: string[] = [
   'https://www.googleapis.com/auth/calendar',
@@ -78,13 +125,19 @@ for (const scope of GOOGLE_WORKSPACE_SCOPES) {
   googleAuthProvider.addScope(scope);
 }
 
-export function createPhoneEmailAuthProvider(loginHint?: string): GoogleAuthProvider {
+export function createGoogleSignInProvider(loginHint?: string): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
+  provider.addScope('email');
+  provider.addScope('profile');
   provider.setCustomParameters({
     prompt: 'select_account',
     ...(loginHint && loginHint.includes('@') ? { login_hint: loginHint.trim() } : {}),
   });
   return provider;
+}
+
+export function createPhoneEmailAuthProvider(loginHint?: string): GoogleAuthProvider {
+  return createGoogleSignInProvider(loginHint);
 }
 
 // Strict in-memory Google Workspace OAuth access token cache (never stored in Web Storage).
@@ -128,6 +181,7 @@ export async function connectGoogleWorkspace(): Promise<{
 }> {
   try {
     isWorkspaceSigningIn = true;
+    await ensureAuthPersistence();
     const result = await signInWithPopup(auth, googleAuthProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {

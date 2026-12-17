@@ -4,9 +4,11 @@ import {
   deleteUser,
   onAuthStateChanged,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { ArrowLeft, Compass, Home, LayoutGrid, MessageCircle, Plus, Search, User, UserPlus } from 'lucide-react';
@@ -110,9 +112,11 @@ import {
 import {
   auth,
   clearWorkspaceAccessToken,
-  createPhoneEmailAuthProvider,
+  createGoogleSignInProvider,
+  ensureAuthPersistence,
   ensureFirestoreAuthTokenReady,
 } from './lib/firebase';
+import { formatFirebaseAuthError } from './lib/authErrors';
 import {
   isOfficialVybeAccount,
   isReservedOfficialHandle,
@@ -306,6 +310,7 @@ export default function App() {
   const [guestViewingLegal, setGuestViewingLegal] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authUnauthorizedDomainError, setAuthUnauthorizedDomainError] = useState(false);
   const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
@@ -2549,6 +2554,11 @@ export default function App() {
   useEffect(() => {
     void hydrateServerFeed(auth.currentUser, { rankWithRecs: true });
   }, [hydrateServerFeed]);
+
+  // Ensure auth persistence is configured on startup so sessions survive page reloads & restarts
+  useEffect(() => {
+    void ensureAuthPersistence();
+  }, []);
 
   // 2. Firebase Auth state & Firestore account hydration
   useEffect(() => {
@@ -5026,45 +5036,24 @@ export default function App() {
     });
   }, []);
 
-  const formatFirebaseAuthError = (err: unknown): string => {
-    const code =
-      typeof err === 'object' && err !== null && 'code' in err
-        ? String((err as { code?: unknown }).code || '')
-        : '';
-    if (code === 'auth/operation-not-allowed') {
-      return 'Email/Password sign-in is disabled on Firebase project gen-lang-client-0003053036. Enable it in Firebase Console → Authentication → Sign-in method → Email/Password.';
-    }
-    if (code === 'auth/email-already-in-use') {
-      return 'An account with this email already exists. Switch to Sign In.';
-    }
-    if (
-      code === 'auth/invalid-credential' ||
-      code === 'auth/wrong-password' ||
-      code === 'auth/user-not-found'
-    ) {
-      return 'Incorrect email or password. Try again or use Reset.';
-    }
-    if (code === 'auth/invalid-email') {
-      return 'Please enter a valid email address.';
-    }
-    if (code === 'auth/weak-password') {
-      return 'Password must be at least 6 characters long.';
-    }
-    if (code === 'auth/too-many-requests') {
-      return 'Too many attempts. Please wait a moment and try again.';
-    }
-    return err instanceof Error ? err.message : 'Unable to authenticate right now.';
+  const handleAuthErrorDisplay = (
+    err: unknown,
+    mode: 'signin' | 'signup' | 'reset' | 'google'
+  ): string => {
+    const formatted = formatFirebaseAuthError(err, { mode });
+    setAuthUnauthorizedDomainError(formatted.isUnauthorizedDomain);
+    setAuthError(formatted.message);
+    return formatted.message;
   };
 
   // Auth Actions
   const handlePhoneEmailAuth = async (emailHint?: string) => {
     setAuthLoading(true);
     setAuthError(null);
+    setAuthUnauthorizedDomainError(false);
     try {
-      const provider = createPhoneEmailAuthProvider(emailHint);
-      authSyncSeqRef.current += 1;
-      unsubWalletRef.current?.();
-      unsubWalletRef.current = null;
+      await ensureAuthPersistence();
+      const provider = createGoogleSignInProvider(emailHint);
       await signInWithPopup(auth, provider);
       try {
         localStorage.setItem('vybe_terms_accepted_v1', 'true');
@@ -5073,32 +5062,22 @@ export default function App() {
       }
       setUser((prev) => ({ ...prev, ageVerified: true }));
       setAuthModalOpen(false);
-      showToast('Signed in to VYBE CONNECT!', '🎉');
+      showToast('Signed in with Google!', '🎉');
     } catch (err) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code || '')
-          : '';
-      if (code === 'auth/popup-closed-by-user') {
-        setAuthError('Email selection was cancelled. Tap the button again to choose your email.');
-      } else if (code === 'auth/popup-blocked') {
-        setAuthError('Browser blocked the email selector popup. Please allow popups for this site and try again.');
-      } else {
-        setAuthError(formatFirebaseAuthError(err));
-      }
+      handleAuthErrorDisplay(err, 'google');
     } finally {
       setAuthLoading(false);
     }
   };
 
-  const handleEmailAuth = async (email: string, password: string) => {
+  const handleEmailLogin = async (email: string, password: string) => {
+    const cleanEmail = email.trim();
     setAuthLoading(true);
     setAuthError(null);
+    setAuthUnauthorizedDomainError(false);
     try {
-      authSyncSeqRef.current += 1;
-      unsubWalletRef.current?.();
-      unsubWalletRef.current = null;
-      await signInWithEmailAndPassword(auth, email, password);
+      await ensureAuthPersistence();
+      const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
       try {
         localStorage.setItem('vybe_terms_accepted_v1', 'true');
       } catch {
@@ -5106,61 +5085,177 @@ export default function App() {
       }
       setUser((prev) => ({ ...prev, ageVerified: true }));
       setAuthModalOpen(false);
-      showToast('Welcome back to VYBE CONNECT!', '🎉');
-    } catch (err) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code || '')
-          : '';
-      if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
-        if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
-          setAuthError(
-            'New accounts require at least 8 characters including both a letter and a number (or verify your password if signing in).'
-          );
-          return;
-        }
-        try {
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          try {
-            await sendEmailVerification(cred.user);
-          } catch {
-            // Non-fatal if verification email throttled
-          }
-          try {
-            localStorage.setItem('vybe_terms_accepted_v1', 'true');
-          } catch {
-            // ignore storage restrictions
-          }
-          setUser((prev) => ({ ...prev, ageVerified: true }));
-          setAuthModalOpen(false);
-          showToast(
-            'Account created! Check your inbox to verify your email for full cloud sync.',
-            '✉️'
-          );
-          return;
-        } catch (signupErr) {
-          const signupCode =
-            typeof signupErr === 'object' && signupErr !== null && 'code' in signupErr
-              ? String((signupErr as { code?: unknown }).code || '')
-              : '';
-          if (signupCode === 'auth/email-already-in-use') {
-            setAuthError('Incorrect email or password.');
-          } else {
-            setAuthError(formatFirebaseAuthError(signupErr));
-          }
-          return;
-        }
+      if (!cred.user.emailVerified) {
+        showToast('Signed in! Verify your email to unlock full cloud sync.', '✉️');
+      } else {
+        showToast('Welcome back to VYBE CONNECT!', '🎉');
       }
-      setAuthError(formatFirebaseAuthError(err));
+    } catch (err) {
+      handleAuthErrorDisplay(err, 'signin');
     } finally {
       setAuthLoading(false);
     }
   };
 
+  const handleEmailRegister = async (
+    email: string,
+    password: string,
+    displayName?: string
+  ) => {
+    const cleanEmail = email.trim();
+    const cleanDisplayName = displayName?.trim().slice(0, 60) || '';
+    setAuthLoading(true);
+    setAuthError(null);
+    setAuthUnauthorizedDomainError(false);
+    try {
+      await ensureAuthPersistence();
+      const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+      if (cleanDisplayName) {
+        try {
+          await updateProfile(cred.user, { displayName: cleanDisplayName });
+          await cred.user.reload();
+        } catch {
+          // Non-fatal if profile name update fails
+        }
+      }
+      let verificationSent = false;
+      try {
+        await sendEmailVerification(cred.user);
+        verificationSent = true;
+      } catch {
+        // Non-fatal if verification email throttled
+      }
+      try {
+        localStorage.setItem('vybe_terms_accepted_v1', 'true');
+      } catch {
+        // ignore storage restrictions
+      }
+      const syncedUser = auth.currentUser || cred.user;
+      setFbUser(syncedUser);
+      if (cleanDisplayName) {
+        setUser((prev) => ({
+          ...prev,
+          name: cleanDisplayName,
+          ageVerified: true,
+        }));
+      } else {
+        setUser((prev) => ({ ...prev, ageVerified: true }));
+      }
+      setAuthModalOpen(false);
+      showToast(
+        verificationSent
+          ? 'Account created! Check your inbox to verify your email.'
+          : 'Account created! Tap Resend Email in the top banner to verify.',
+        '✉️'
+      );
+    } catch (err) {
+      handleAuthErrorDisplay(err, 'signup');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handlePasswordReset = async (
+    email: string
+  ): Promise<{ ok: boolean; message: string }> => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { ok: false, message: 'Please enter a valid email address.' };
+    }
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      const msg = `Password reset link sent to ${cleanEmail}. Check your inbox and spam folder.`;
+      showToast('Password reset link sent!', '✉️');
+      return { ok: true, message: msg };
+    } catch (err) {
+      const formatted = formatFirebaseAuthError(err, { mode: 'reset' });
+      if (formatted.code === 'auth/user-not-found') {
+        const msg = `If an account exists for ${cleanEmail}, a password reset link has been sent.`;
+        return { ok: true, message: msg };
+      }
+      return { ok: false, message: formatted.message };
+    }
+  };
+
+  const handleResendEmailVerification = async () => {
+    const current = auth.currentUser || fbUser;
+    if (!current) return;
+    try {
+      await sendEmailVerification(current);
+      showToast(`Verification link sent to ${current.email || 'your email'}!`, '✉️');
+    } catch (err) {
+      const formatted = formatFirebaseAuthError(err, { mode: 'signin' });
+      showToast(formatted.message, '⏳');
+    }
+  };
+
+  const handleCheckEmailVerification = useCallback(
+    async (silent = false) => {
+      const current = auth.currentUser || fbUser;
+      if (!current) return;
+      try {
+        await current.reload();
+        const refreshed = auth.currentUser || current;
+        if (refreshed.emailVerified) {
+          await refreshed.getIdToken(true);
+          setNeedsEmailVerification(false);
+          setFbUser(refreshed);
+          try {
+            const ensured = await ensureUserDocuments(refreshed, '1.0');
+            setUser((prev) => ({
+              ...prev,
+              ...ensured.profilePatch,
+              uid: refreshed.uid,
+              avatarUrl:
+                ensured.profilePatch.avatarUrl ||
+                getSavedProfileAvatar(refreshed.uid) ||
+                prev.avatarUrl,
+            }));
+            applyFirestoreWalletSnapshot(refreshed.uid, ensured.wallet);
+          } catch {
+            // Firestore sync best-effort if offline
+          }
+          await refreshServerWallet(refreshed);
+          showToast('Email verified! Your cloud account is synced.', '✅');
+        } else if (!silent) {
+          showToast('Not verified yet—check your inbox or spam folder.', '📩');
+        }
+      } catch {
+        if (!silent) {
+          showToast('Unable to check verification status right now. Try again.', '⚠️');
+        }
+      }
+    },
+    [fbUser, applyFirestoreWalletSnapshot, refreshServerWallet, showToast]
+  );
+
+  // Automatically re-check email verification when the user switches back from their inbox
+  const lastVerificationCheckRef = useRef(0);
+  useEffect(() => {
+    if (!needsEmailVerification || !fbUser) return;
+    const onFocusCheck = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastVerificationCheckRef.current < 10_000) return;
+      lastVerificationCheckRef.current = now;
+      void handleCheckEmailVerification(true);
+    };
+    window.addEventListener('focus', onFocusCheck);
+    document.addEventListener('visibilitychange', onFocusCheck);
+    return () => {
+      window.removeEventListener('focus', onFocusCheck);
+      document.removeEventListener('visibilitychange', onFocusCheck);
+    };
+  }, [needsEmailVerification, fbUser, handleCheckEmailVerification]);
+
   const handleSignOut = async () => {
     authSyncSeqRef.current += 1;
     unsubWalletRef.current?.();
     unsubWalletRef.current = null;
+    walletSyncRef.current.reset();
+    setAuthError(null);
+    setAuthUnauthorizedDomainError(false);
+    setNeedsEmailVerification(false);
     setFbUser(null);
     clearWorkspaceAccessToken();
     setBiometricStatus(DEFAULT_BIOMETRIC_STATUS);
@@ -8359,9 +8454,17 @@ export default function App() {
             required
             loading={authLoading}
             errorMsg={authError}
+            isUnauthorizedDomainError={authUnauthorizedDomainError}
             onClose={() => {}}
-            onClearError={() => setAuthError(null)}
-            onEmailAuth={(email, password) => void handleEmailAuth(email, password)}
+            onClearError={() => {
+              setAuthError(null);
+              setAuthUnauthorizedDomainError(false);
+            }}
+            onEmailLogin={(email, password) => handleEmailLogin(email, password)}
+            onEmailRegister={(email, password, displayName) =>
+              handleEmailRegister(email, password, displayName)
+            }
+            onPasswordReset={(email) => handlePasswordReset(email)}
             onPhoneEmailAuth={(emailHint) => void handlePhoneEmailAuth(emailHint)}
             onOpenLegalPortal={() => setGuestViewingLegal(true)}
           />
@@ -8518,30 +8621,14 @@ export default function App() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={async () => {
-                  try {
-                    await sendEmailVerification(fbUser);
-                    showToast('Verification link sent to your email!', '✉️');
-                  } catch {
-                    showToast('Please wait a moment before resending.', '⏳');
-                  }
-                }}
+                onClick={() => void handleResendEmailVerification()}
                 className="px-2.5 py-1 rounded-lg bg-vybeCyan/20 hover:bg-vybeCyan/30 text-vybeCyan font-bold cursor-pointer"
               >
                 Resend Email
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  await fbUser.reload();
-                  if (fbUser.emailVerified) {
-                    setNeedsEmailVerification(false);
-                    showToast('Email verified! Syncing your cloud account...', '✅');
-                    window.location.reload();
-                  } else {
-                    showToast('Not verified yet—check your inbox or spam folder.', '📩');
-                  }
-                }}
+                onClick={() => void handleCheckEmailVerification(false)}
                 className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
               >
                 I Verified, Refresh
@@ -9228,6 +9315,10 @@ export default function App() {
               user={user}
               isAuthenticated={isAuthenticated}
               userEmail={fbUser?.email ?? null}
+              emailVerified={Boolean(fbUser?.emailVerified)}
+              onResendEmailVerification={handleResendEmailVerification}
+              onCheckEmailVerification={() => handleCheckEmailVerification(false)}
+              onSendPasswordReset={handlePasswordReset}
               tickets={tickets}
               premiumState={premiumState}
               onOpenPremium={() => setActiveSection('premium')}
@@ -9863,12 +9954,21 @@ export default function App() {
         open={authModalOpen}
         loading={authLoading}
         errorMsg={authError}
+        isUnauthorizedDomainError={authUnauthorizedDomainError}
         onClose={() => {
           setAuthModalOpen(false);
           setAuthError(null);
+          setAuthUnauthorizedDomainError(false);
         }}
-        onClearError={() => setAuthError(null)}
-        onEmailAuth={(email, password) => void handleEmailAuth(email, password)}
+        onClearError={() => {
+          setAuthError(null);
+          setAuthUnauthorizedDomainError(false);
+        }}
+        onEmailLogin={(email, password) => handleEmailLogin(email, password)}
+        onEmailRegister={(email, password, displayName) =>
+          handleEmailRegister(email, password, displayName)
+        }
+        onPasswordReset={(email) => handlePasswordReset(email)}
         onPhoneEmailAuth={(emailHint) => void handlePhoneEmailAuth(emailHint)}
         onOpenLegalPortal={() => {
           setAuthModalOpen(false);

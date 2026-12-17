@@ -1179,6 +1179,103 @@ async function runTests() {
       assert.equal(appliedRelogin.wallet.giftSpendingVc, serverWalletA1.giftSpendingVc);
     });
 
+    await test('14. Firebase Auth validation, authorized-domain diagnostics, reset/login errors & config integrity', async () => {
+      const {
+        extractFirebaseAuthCode,
+        formatFirebaseAuthError,
+        isLocalIpAliasHost,
+        validateEmailInput,
+        validatePasswordForLogin,
+        validatePasswordForRegistration,
+      } = await import('../src/lib/authErrors');
+      const firebaseConfigRaw = JSON.parse(
+        fs.readFileSync(path.join(process.cwd(), 'firebase-applet-config.json'), 'utf8')
+      ) as Record<string, unknown>;
+
+      // Existing Firebase project & database preserved, with no private service-account secrets
+      assert.equal(firebaseConfigRaw.projectId, 'gen-lang-client-0003053036');
+      assert.equal(
+        firebaseConfigRaw.firestoreDatabaseId,
+        'ai-studio-vybeconnect-0f1ebdcb-9084-441c-b173-e24a4d541e79'
+      );
+      assert.equal(firebaseConfigRaw.authDomain, 'gen-lang-client-0003053036.firebaseapp.com');
+      assert.equal('private_key' in firebaseConfigRaw, false);
+      assert.equal('client_email' in firebaseConfigRaw, false);
+
+      // Email & password validation for login vs registration
+      assert.ok(validateEmailInput(''));
+      assert.ok(validateEmailInput('invalid-email'));
+      assert.equal(validateEmailInput('creator@vybeconnect.co.ke'), null);
+
+      assert.ok(validatePasswordForLogin('12345'));
+      assert.equal(validatePasswordForLogin('123456'), null);
+
+      assert.ok(validatePasswordForRegistration('short1'));
+      assert.ok(validatePasswordForRegistration('onlyletters'));
+      assert.ok(validatePasswordForRegistration('12345678'));
+      assert.ok(validatePasswordForRegistration('ValidPass1', 'Mismatch1'));
+      assert.equal(validatePasswordForRegistration('ValidPass1', 'ValidPass1'), null);
+
+      // Authorized domain diagnostics & 127.0.0.1 detection
+      assert.equal(isLocalIpAliasHost('127.0.0.1'), true);
+      assert.equal(isLocalIpAliasHost('localhost'), false);
+
+      const unauthCustom = formatFirebaseAuthError(
+        { code: 'auth/unauthorized-domain' },
+        { hostname: 'vybeconnect.example.com', mode: 'google' }
+      );
+      assert.equal(unauthCustom.isUnauthorizedDomain, true);
+      assert.equal(unauthCustom.isLocalIpAlias, false);
+      assert.equal(unauthCustom.suggestedEmailFallback, true);
+      assert.ok(unauthCustom.message.includes('vybeconnect.example.com'));
+      assert.ok(unauthCustom.message.includes('gen-lang-client-0003053036'));
+
+      const unauthLocalIp = formatFirebaseAuthError(
+        new Error('Firebase: Error (auth/unauthorized-domain).'),
+        { hostname: '127.0.0.1', mode: 'google' }
+      );
+      assert.equal(unauthLocalIp.code, 'auth/unauthorized-domain');
+      assert.equal(unauthLocalIp.isUnauthorizedDomain, true);
+      assert.equal(unauthLocalIp.isLocalIpAlias, true);
+      assert.ok(unauthLocalIp.message.includes('http://localhost'));
+
+      // Login, signup, reset & Google error mapping
+      assert.equal(
+        extractFirebaseAuthCode(new Error('Firebase: Error (auth/invalid-credential).')),
+        'auth/invalid-credential'
+      );
+      const badLogin = formatFirebaseAuthError(
+        { code: 'auth/invalid-credential' },
+        { mode: 'signin' }
+      );
+      assert.ok(badLogin.message.includes('Forgot Password'));
+
+      const resetPrivacy = formatFirebaseAuthError(
+        { code: 'auth/user-not-found' },
+        { mode: 'reset' }
+      );
+      assert.ok(resetPrivacy.message.includes('If an account exists'));
+
+      const existingEmail = formatFirebaseAuthError(
+        { code: 'auth/email-already-in-use' },
+        { mode: 'signup' }
+      );
+      assert.ok(existingEmail.message.includes('already exists'));
+
+      const blockedPopup = formatFirebaseAuthError(
+        { code: 'auth/popup-blocked' },
+        { mode: 'google' }
+      );
+      assert.equal(blockedPopup.suggestedEmailFallback, true);
+
+      const disabledGoogle = formatFirebaseAuthError(
+        { code: 'auth/operation-not-allowed' },
+        { mode: 'google' }
+      );
+      assert.ok(disabledGoogle.message.includes('Google'));
+      assert.equal(disabledGoogle.suggestedEmailFallback, true);
+    });
+
     console.log(`\nALL ${passed} SECURITY TESTS PASSED.`);
   } finally {
     resetSqlDbForTest();

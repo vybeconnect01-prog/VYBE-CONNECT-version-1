@@ -8,6 +8,8 @@ import {
   Coins,
   Crown,
   Disc3,
+  Eye,
+  EyeOff,
   Fingerprint,
   Gem,
   Globe,
@@ -27,7 +29,15 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { VerifiedBadge } from './VerifiedBadge';
+import {
+  getCurrentAuthHostname,
+  isLocalIpAliasHost,
+  validateEmailInput,
+  validatePasswordForLogin,
+  validatePasswordForRegistration,
+} from '../lib/authErrors';
 import { isOfficialVybeAccount } from '../utils/verification';
 import { SUPPORT_EMAILS } from '../data/legalDocuments';
 import {
@@ -1591,14 +1601,22 @@ export function TopUpModal({
   );
 }
 
-/* 6. AUTH & 18+ TERMS ACCEPTANCE MODAL (Matches Uploaded Screenshot 2) */
+/* 6. AUTH & 18+ TERMS ACCEPTANCE MODAL */
 interface AuthOnboardingModalProps {
   open: boolean;
   required?: boolean;
   loading: boolean;
   errorMsg: string | null;
+  isUnauthorizedDomainError?: boolean;
   onClose: () => void;
   onClearError?: () => void;
+  onEmailLogin?: (email: string, password: string) => Promise<void> | void;
+  onEmailRegister?: (
+    email: string,
+    password: string,
+    displayName?: string
+  ) => Promise<void> | void;
+  onPasswordReset?: (email: string) => Promise<{ ok: boolean; message: string }>;
   onEmailAuth?: (email: string, password: string) => void;
   onPhoneEmailAuth?: (emailHint?: string) => void;
   onOpenLegalPortal: () => void;
@@ -1609,54 +1627,140 @@ export function AuthOnboardingModal({
   required = false,
   loading,
   errorMsg,
+  isUnauthorizedDomainError = false,
   onClose,
   onClearError,
+  onEmailLogin,
+  onEmailRegister,
+  onPasswordReset,
   onEmailAuth,
   onPhoneEmailAuth,
   onOpenLegalPortal,
 }: AuthOnboardingModalProps) {
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
   const [agreed, setAgreed] = useState(true);
+  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetSuccessMsg, setResetSuccessMsg] = useState<string | null>(null);
+  const [activeAction, setActiveAction] = useState<'google' | 'email' | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setLocalError(null);
+      setResetSuccessMsg(null);
+      setActiveAction(null);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!loading) {
+      setActiveAction(null);
+    }
+  }, [loading]);
 
   if (!open) return null;
 
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const switchMode = (nextMode: 'signin' | 'signup' | 'reset') => {
+    setMode(nextMode);
     setLocalError(null);
+    setResetSuccessMsg(null);
+    onClearError?.();
+  };
+
+  const handleGoogleSignInClick = () => {
+    setLocalError(null);
+    setResetSuccessMsg(null);
     onClearError?.();
     if (!agreed) {
       setLocalError('Please accept the Terms & confirm you are 18 or older.');
       return;
     }
     const cleanEmail = email.trim();
-    const cleanPassword = password;
+    setActiveAction('google');
+    onPhoneEmailAuth?.(cleanEmail.includes('@') ? cleanEmail : undefined);
+  };
 
-    // If user leaves password blank (or clicks directly), redirect to phone's email account picker
-    if (!cleanPassword) {
-      if (cleanEmail && !cleanEmail.includes('@')) {
-        setLocalError('Please enter a valid email address or leave it blank to pick from your phone.');
-        return;
-      }
-      if (onPhoneEmailAuth) {
-        onPhoneEmailAuth(cleanEmail || undefined);
-        return;
-      }
-    }
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalError(null);
+    setResetSuccessMsg(null);
+    onClearError?.();
 
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      setLocalError('Please enter a valid email address.');
+    const cleanEmail = email.trim();
+    const emailErr = validateEmailInput(cleanEmail);
+    if (emailErr) {
+      setLocalError(emailErr);
       return;
     }
-    if (cleanPassword.length < 6) {
-      setLocalError('Password must be at least 6 characters (or leave blank to use phone email).');
+
+    if (mode === 'reset') {
+      if (!onPasswordReset) {
+        setLocalError('Password reset is unavailable right now.');
+        return;
+      }
+      setResetBusy(true);
+      try {
+        const res = await onPasswordReset(cleanEmail);
+        if (res.ok) {
+          setResetSuccessMsg(res.message);
+        } else {
+          setLocalError(res.message);
+        }
+      } finally {
+        setResetBusy(false);
+      }
       return;
     }
-    onEmailAuth?.(cleanEmail, cleanPassword);
+
+    if (!agreed) {
+      setLocalError('Please accept the Terms & confirm you are 18 or older.');
+      return;
+    }
+
+    if (mode === 'signup') {
+      const cleanName = displayName.trim();
+      if (cleanName && cleanName.length < 2) {
+        setLocalError('Display name must be at least 2 characters.');
+        return;
+      }
+      const passErr = validatePasswordForRegistration(password, confirmPassword);
+      if (passErr) {
+        setLocalError(passErr);
+        return;
+      }
+      setActiveAction('email');
+      if (onEmailRegister) {
+        await onEmailRegister(cleanEmail, password, cleanName || undefined);
+      } else {
+        onEmailAuth?.(cleanEmail, password);
+      }
+      return;
+    }
+
+    const loginPassErr = validatePasswordForLogin(password);
+    if (loginPassErr) {
+      setLocalError(loginPassErr);
+      return;
+    }
+    setActiveAction('email');
+    if (onEmailLogin) {
+      await onEmailLogin(cleanEmail, password);
+    } else {
+      onEmailAuth?.(cleanEmail, password);
+    }
   };
 
   const activeError = localError || errorMsg;
+  const hostname = getCurrentAuthHostname();
+  const showLocalhostHelper =
+    (isUnauthorizedDomainError || (activeError || '').toLowerCase().includes('unauthorized')) &&
+    isLocalIpAliasHost(hostname) &&
+    typeof window !== 'undefined';
 
   return (
     <div
@@ -1693,106 +1797,236 @@ export function AuthOnboardingModal({
 
         <div>
           <h2 className="font-display font-extrabold text-xl text-white">
-            Sign in to VYBE CONNECT
+            {mode === 'signup'
+              ? 'Create your VYBE CONNECT account'
+              : mode === 'reset'
+              ? 'Reset your password'
+              : 'Sign in to VYBE CONNECT'}
           </h2>
           <p className="text-xs text-zinc-400 mt-1">
-            WATCH + MATCH + CHAT + CREATE + EARN
+            {mode === 'reset'
+              ? 'Enter your account email and we will send you a secure reset link.'
+              : 'WATCH + MATCH + CHAT + CREATE + EARN'}
           </p>
         </div>
 
+        {/* Google Sign-In */}
+        {mode !== 'reset' && onPhoneEmailAuth && (
+          <div className="space-y-3">
+            <GoogleSignInButton
+              label="Continue with Google"
+              loading={loading && activeAction === 'google'}
+              disabled={!agreed || loading || resetBusy}
+              onClick={handleGoogleSignInClick}
+              className="w-full"
+            />
+            <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-zinc-500">
+              <div className="h-px flex-1 bg-white/10" />
+              <span>or continue with email</span>
+              <div className="h-px flex-1 bg-white/10" />
+            </div>
+          </div>
+        )}
+
+        {/* Mode Tabs (Sign In / Create Account) */}
+        {mode !== 'reset' && (
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/35 border border-white/10">
+            <button
+              type="button"
+              onClick={() => switchMode('signin')}
+              className={`py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                mode === 'signin'
+                  ? 'bg-vybePurple text-white shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('signup')}
+              className={`py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                mode === 'signup'
+                  ? 'bg-vybePurple text-white shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+        )}
+
         {/* Email Form */}
-        {(onEmailAuth || onPhoneEmailAuth) && (
-          <form onSubmit={handleFormSubmit} className="space-y-2.5">
+        {(onEmailLogin || onEmailRegister || onEmailAuth || onPasswordReset) && (
+          <form onSubmit={(e) => void handleFormSubmit(e)} className="space-y-2.5">
+            {mode === 'signup' && (
+              <input
+                type="text"
+                autoComplete="name"
+                maxLength={60}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Display name (e.g. Amina Vibe)"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-vybeCyan"
+              />
+            )}
+
             <input
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email address (optional for phone email)"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-vybeCyan"
-            />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password (leave blank to use phone email)"
+              placeholder="Email address"
               className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-vybeCyan"
             />
 
+            {mode !== 'reset' && (
+              <div className="space-y-1">
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      mode === 'signup'
+                        ? 'Create password (8+ chars, letter & number)'
+                        : 'Password'
+                    }
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-vybeCyan"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                {mode === 'signin' && onPasswordReset && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => switchMode('reset')}
+                      className="text-[11px] font-semibold text-vybeCyan hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {mode === 'signup' && (
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm password"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-vybeCyan"
+              />
+            )}
+
             <button
               type="submit"
-              disabled={!agreed || loading}
+              disabled={(mode !== 'reset' && !agreed) || loading || resetBusy}
               className={`w-full py-3 min-h-[44px] rounded-2xl font-display font-extrabold text-sm transition shadow-[0_0_24px_rgba(124,58,237,0.35)] ${
-                agreed && !loading
+                (mode === 'reset' || agreed) && !loading && !resetBusy
                   ? 'bg-vybePurple text-white hover:brightness-110 cursor-pointer'
                   : 'bg-zinc-800 text-zinc-500 cursor-not-allowed shadow-none'
               }`}
             >
-              {loading ? 'Opening Phone Email...' : 'Sign Up / Sign In with Email'}
+              {mode === 'reset'
+                ? resetBusy
+                  ? 'Sending Reset Link...'
+                  : 'Send Password Reset Link'
+                : mode === 'signup'
+                ? loading && activeAction === 'email'
+                  ? 'Creating Account...'
+                  : 'Create Account'
+                : loading && activeAction === 'email'
+                ? 'Signing In...'
+                : 'Sign In'}
             </button>
+
+            {mode === 'reset' && (
+              <button
+                type="button"
+                onClick={() => switchMode('signin')}
+                className="w-full py-2 text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
+              >
+                Back to Sign In
+              </button>
+            )}
           </form>
         )}
 
-        {/* Circular Cyan Checkbox */}
-        <div className="flex items-start gap-3">
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={agreed}
-            onClick={() => setAgreed((a) => !a)}
-            className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition cursor-pointer ${
-              agreed
-                ? 'bg-vybePurple text-white shadow-[0_0_15px_rgba(124,58,237,0.45)]'
-                : 'border-2 border-zinc-600 bg-transparent text-transparent'
-            }`}
-          >
-            <Check className="w-3.5 h-3.5 stroke-[3]" />
-          </button>
-
-          <p className="text-xs text-zinc-300 leading-relaxed">
-            I agree to VYBE CONNECT&apos;s{' '}
+        {/* Circular Checkbox */}
+        {mode !== 'reset' && (
+          <div className="flex items-start gap-3">
             <button
               type="button"
-              onClick={onOpenLegalPortal}
-              className="text-vybeCyan font-semibold hover:underline cursor-pointer"
+              role="checkbox"
+              aria-checked={agreed}
+              onClick={() => setAgreed((a) => !a)}
+              className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition cursor-pointer ${
+                agreed
+                  ? 'bg-vybePurple text-white shadow-[0_0_15px_rgba(124,58,237,0.45)]'
+                  : 'border-2 border-zinc-600 bg-transparent text-transparent'
+              }`}
             >
-              Terms of Service
+              <Check className="w-3.5 h-3.5 stroke-[3]" />
             </button>
-            ,{' '}
-            <button
-              type="button"
-              onClick={onOpenLegalPortal}
-              className="text-vybeCyan font-semibold hover:underline cursor-pointer"
-            >
-              Privacy Policy
-            </button>{' '}
-            &amp;{' '}
-            <button
-              type="button"
-              onClick={onOpenLegalPortal}
-              className="text-vybeCyan font-semibold hover:underline cursor-pointer"
-            >
-              Community Guidelines
-            </button>
-            . I confirm I am 18 or older.
-          </p>
-        </div>
 
-        {activeError && (
-          <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-xs text-red-200 space-y-2">
-            <div>{activeError}</div>
-            {onPhoneEmailAuth && (
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              I agree to VYBE CONNECT&apos;s{' '}
               <button
                 type="button"
-                disabled={loading || !agreed}
-                onClick={() => {
-                  setLocalError(null);
-                  onClearError?.();
-                  onPhoneEmailAuth(email.trim() || undefined);
-                }}
-                className="w-full py-2 px-3 rounded-lg bg-vybeCyan/15 hover:bg-vybeCyan/25 border border-vybeCyan/35 text-vybeCyan font-bold text-xs cursor-pointer transition"
+                onClick={onOpenLegalPortal}
+                className="text-vybeCyan font-semibold hover:underline cursor-pointer"
               >
-                Use Phone Email Account Instead
+                Terms of Service
               </button>
+              ,{' '}
+              <button
+                type="button"
+                onClick={onOpenLegalPortal}
+                className="text-vybeCyan font-semibold hover:underline cursor-pointer"
+              >
+                Privacy Policy
+              </button>{' '}
+              &amp;{' '}
+              <button
+                type="button"
+                onClick={onOpenLegalPortal}
+                className="text-vybeCyan font-semibold hover:underline cursor-pointer"
+              >
+                Community Guidelines
+              </button>
+              . I confirm I am 18 or older.
+            </p>
+          </div>
+        )}
+
+        {resetSuccessMsg && (
+          <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-200 leading-relaxed">
+            {resetSuccessMsg}
+          </div>
+        )}
+
+        {activeError && (
+          <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-xs text-red-200 space-y-2 leading-relaxed">
+            <div>{activeError}</div>
+            {showLocalhostHelper && (
+              <a
+                href={window.location.href.replace(hostname, 'localhost')}
+                className="block w-full text-center py-2 px-3 rounded-lg bg-vybeCyan/15 hover:bg-vybeCyan/25 border border-vybeCyan/35 text-vybeCyan font-bold text-xs transition"
+              >
+                Open on http://localhost for Google Sign-In
+              </a>
             )}
           </div>
         )}

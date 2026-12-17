@@ -54,6 +54,7 @@ import {
   WorkspaceAuthExpiredError,
 } from '../lib/googleWorkspace';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { formatFirebaseAuthError } from '../lib/authErrors';
 
 type WorkspaceTab = 'calendar' | 'meet' | 'contacts';
 
@@ -258,7 +259,7 @@ export function GoogleWorkspaceView({
       setNeedsAuth(false);
       onShowToast?.('Connected to Google Workspace', '✓');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Google Sign-In failed.');
+      setErrorMsg(formatFirebaseAuthError(err, { mode: 'google' }).message);
     } finally {
       setConnecting(false);
     }
